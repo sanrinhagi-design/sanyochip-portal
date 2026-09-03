@@ -269,7 +269,6 @@ body{font-family:'Noto Sans JP',sans-serif;background:var(--gray-bg);color:var(-
         <span id="reqBadge" style="display:none;position:absolute;top:-6px;right:-6px;background:#c0392b;color:#fff;font-size:11px;font-weight:800;border-radius:10px;padding:2px 6px;min-width:18px;text-align:center;"></span>
       </button>
     </span>
-    <button class="hd-btn green" id="newPostBtn" style="display:none;" onclick="openPostModal(null)">＋ 新規投稿</button>
     <button class="hd-btn gray" onclick="doLogout()">ログアウト</button>
   </div>
 </header>
@@ -314,8 +313,26 @@ body{font-family:'Noto Sans JP',sans-serif;background:var(--gray-bg);color:var(-
   <main class="main">
     <div class="toolbar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap;">
       <div class="chips" id="categoryChips" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+      <button class="hd-btn green" id="newPostBtn" style="display:none;" onclick="openPostModal(null)">＋ 新規投稿</button>
     </div>
     <div class="post-list" id="postList" style="display:flex;flex-direction:column;gap:14px;"><div class="list-loading"><div class="spinner"></div>読み込み中...</div></div>
+  </main>
+</div>
+
+<!-- ============ サブページ（投稿詳細） ============ -->
+<div id="postDetailView" style="display:none;">
+  <main class="main">
+    <div style="background:var(--gray-card);border:1px solid var(--gray-border);border-radius:14px;padding:28px 24px;">
+      <div class="detail-cat"><span class="cat-badge" id="pdCatBadge"></span></div>
+      <h1 id="pdTitle" style="font-size:20px;font-weight:800;margin-bottom:10px;"></h1>
+      <div class="detail-meta" id="pdMeta"></div>
+      <div class="detail-body" id="pdBody"></div>
+      <div class="media-grid" id="pdMedia"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:22px;padding-top:16px;border-top:1px solid var(--gray-border);">
+        <button class="btn btn-red" id="pdDeleteBtn" style="display:none;" onclick="deletePostFromPage()">削除</button>
+        <button class="btn" id="pdEditBtn" style="display:none;" onclick="editPostFromPage()">編集</button>
+      </div>
+    </div>
   </main>
 </div>
 
@@ -526,29 +543,6 @@ body{font-family:'Noto Sans JP',sans-serif;background:var(--gray-bg);color:var(-
   </div>
 </div>
 
-<!-- お知らせ・活動報告 投稿詳細モーダル -->
-<div class="modal-bg" id="postDetailModal">
-  <div class="modal">
-    <div class="modal-header">
-      <h2 id="postDetailTitle">投稿</h2>
-      <button class="modal-close" onclick="closeModal('postDetailModal')">✕</button>
-    </div>
-    <div class="modal-body">
-      <div class="detail-cat"><span class="cat-badge" id="postDetailCatBadge"></span></div>
-      <div class="detail-meta" id="postDetailMeta"></div>
-      <div class="detail-body" id="postDetailBody"></div>
-      <div class="media-grid" id="postDetailMedia"></div>
-    </div>
-    <div class="modal-footer between">
-      <button class="btn btn-red" id="postDetailDeleteBtn" style="display:none;" onclick="deletePostFromDetail()">削除</button>
-      <div style="display:flex;gap:8px;">
-        <button class="btn" id="postDetailEditBtn" style="display:none;" onclick="editPostFromDetail()">編集</button>
-        <button class="btn" onclick="closeModal('postDetailModal')">閉じる</button>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- お知らせ・活動報告 投稿作成・編集モーダル -->
 <div class="modal-bg" id="postModal">
   <div class="modal">
@@ -569,9 +563,10 @@ body{font-family:'Noto Sans JP',sans-serif;background:var(--gray-bg);color:var(-
       <div class="form-field"><label>タイトル *</label><input type="text" id="pm_title" placeholder="例: 〇〇研修のご案内"></div>
       <div class="form-field"><label>本文</label><textarea id="pm_body" rows="7" placeholder="内容を入力してください"></textarea></div>
       <div class="form-field">
-        <label>写真・動画のリンク（任意、1行につき1つ）</label>
-        <textarea id="pm_media" rows="3" placeholder="Google DriveやGoogle Photosの共有リンクを貼り付けてください"></textarea>
-        <small style="font-size:11px;color:#999;">Google Driveの画像は自動でプレビュー表示されます。動画やその他ファイルはリンクとして表示されます。</small>
+        <label>写真・動画・PDFの添付（任意）</label>
+        <input type="file" id="pm_fileInput" accept="image/*,video/*,application/pdf" multiple onchange="handleMediaFileSelect(event)">
+        <div id="pm_mediaList" style="display:flex;flex-direction:column;gap:6px;margin-top:8px;"></div>
+        <small style="font-size:11px;color:#999;">重機日報の写真と同じ方式でGoogle Driveに自動保存されます。</small>
       </div>
       <div class="form-row">
         <div class="form-field"><label>表示開始日（任意）</label><input type="date" id="pm_startDate"></div>
@@ -767,22 +762,30 @@ function showApp(alreadyLoaded){
 //  ビュー切り替え（同一タブ内でのページ遷移。認証はやり直さない）
 // ============================================================
 function applyRoute(){
-  if(location.hash === '#news') showNewsView();
-  else showHomeView();
+  const hash = location.hash;
+  document.getElementById('homeView').style.display = 'none';
+  document.getElementById('newsView').style.display = 'none';
+  document.getElementById('postDetailView').style.display = 'none';
+  if(hash.indexOf('#news/') === 0){
+    showPostDetailPage(hash.slice('#news/'.length));
+  }else if(hash === '#news'){
+    showNewsView();
+  }else{
+    showHomeView();
+  }
 }
 window.addEventListener('hashchange', applyRoute);
 
 function showHomeView(){
   document.getElementById('homeView').style.display = 'block';
-  document.getElementById('newsView').style.display = 'none';
   document.getElementById('backToHomeLink').style.display = 'none';
-  document.getElementById('newPostBtn').style.display = 'none';
   document.title = '業務ポータル｜山陽チップ工業株式会社';
 }
 
 function showNewsView(){
-  document.getElementById('homeView').style.display = 'none';
   document.getElementById('newsView').style.display = 'block';
+  document.getElementById('backToHomeLink').textContent = '← 業務ポータル';
+  document.getElementById('backToHomeLink').onclick = function(){ location.hash=''; return false; };
   document.getElementById('backToHomeLink').style.display = 'inline-flex';
   document.title = 'お知らせ・活動報告｜山陽チップ工業株式会社';
   loadAndRenderPosts();
@@ -879,16 +882,6 @@ function renderNewsCategoryChips(){
   });
 }
 
-function extractDriveId(url){
-  const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-  return m ? m[1] : null;
-}
-function mediaThumb(url){
-  const id = extractDriveId(url);
-  if(id) return 'https://drive.google.com/thumbnail?id='+id+'&sz=w1000';
-  return url;
-}
-
 function renderPostList(){
   const wrap = document.getElementById('postList');
   let filtered = activeNewsCategory==='すべて' ? ALL_POSTS : ALL_POSTS.filter(function(p){ return p.category===activeNewsCategory; });
@@ -901,11 +894,13 @@ function renderPostList(){
   filtered.forEach(function(post){
     const card = document.createElement('div');
     card.className = 'post-card';
-    card.onclick = function(){ openPostDetailModal(post); };
+    card.onclick = function(){ location.hash = '#news/' + post.id; };
     let thumbHtml = '';
     if(post.media && post.media.length){
-      thumbHtml = '<div class="post-thumb-row">' + post.media.slice(0,4).map(function(u){
-        return '<img class="post-thumb" src="'+esc(mediaThumb(u))+'" onerror="this.style.display=\'none\'">';
+      thumbHtml = '<div class="post-thumb-row">' + post.media.slice(0,4).map(function(m){
+        return (m.mime||'').indexOf('image/')===0
+          ? '<img class="post-thumb" src="'+esc(m.url)+'" onerror="this.style.display=\'none\'">'
+          : '<div class="post-thumb" style="display:flex;align-items:center;justify-content:center;font-size:22px;">' + mediaIcon(m.mime) + '</div>';
       }).join('') + '</div>';
     }
     const updatedBadge = post.wasEdited ? '<span class="updated-badge">更新しました</span>' : '';
@@ -924,74 +919,158 @@ function renderPostList(){
   });
 }
 
+function mediaIcon(mime){
+  mime = mime || '';
+  if(mime.indexOf('video/')===0) return '🎬';
+  if(mime==='application/pdf') return '📄';
+  return '📎';
+}
+
 var _detailPost = null;
-function openPostDetailModal(post){
+async function showPostDetailPage(id){
+  document.getElementById('postDetailView').style.display = 'block';
+  document.getElementById('backToHomeLink').textContent = '← お知らせ一覧';
+  document.getElementById('backToHomeLink').onclick = function(){ location.hash='#news'; return false; };
+  document.getElementById('backToHomeLink').style.display = 'inline-flex';
+  document.title = '投稿詳細｜山陽チップ工業株式会社';
+
+  if(!_postsLoaded){
+    try{
+      const data = await portalApi('portalGetPosts', {});
+      if(data.ok){ ALL_POSTS = data.data || []; CAN_POST = !!data.canPost; _postsLoaded = true; }
+    }catch(e){}
+  }
+  const post = ALL_POSTS.find(function(p){ return p.id === id; });
+  if(!post){
+    document.getElementById('pdTitle').textContent = '投稿が見つかりません';
+    document.getElementById('pdBody').textContent = '';
+    document.getElementById('pdMeta').textContent = '';
+    document.getElementById('pdMedia').innerHTML = '';
+    document.getElementById('pdCatBadge').textContent = '';
+    document.getElementById('pdEditBtn').style.display = 'none';
+    document.getElementById('pdDeleteBtn').style.display = 'none';
+    return;
+  }
   _detailPost = post;
-  document.getElementById('postDetailTitle').textContent = post.title;
-  const badge = document.getElementById('postDetailCatBadge');
+  document.getElementById('pdTitle').textContent = post.title;
+  const badge = document.getElementById('pdCatBadge');
   badge.textContent = post.category;
   badge.className = 'cat-badge ' + post.category;
   let metaText = '投稿者: ' + (post.authorName || post.authorEmail) + '　/　投稿日: ' + post.createdAt;
   if(post.wasEdited) metaText += '　/　🔴 更新しました（' + post.updatedAt + '）';
   if(post.startDate || post.endDate) metaText += '　/　表示期間: ' + (post.startDate || '指定なし') + ' 〜 ' + (post.endDate || '指定なし');
   if(!post.inPeriod) metaText += '　/　🔒 現在は表示期間外です';
-  document.getElementById('postDetailMeta').textContent = metaText;
-  document.getElementById('postDetailBody').textContent = post.body;
-  const mediaWrap = document.getElementById('postDetailMedia');
+  document.getElementById('pdMeta').textContent = metaText;
+  document.getElementById('pdBody').textContent = post.body;
+  const mediaWrap = document.getElementById('pdMedia');
   mediaWrap.innerHTML = '';
-  (post.media||[]).forEach(function(u){
+  (post.media||[]).forEach(function(m){
     const item = document.createElement('div');
     item.className = 'media-item';
-    const img = document.createElement('img');
-    img.src = mediaThumb(u);
-    img.onerror = function(){
-      item.innerHTML = '<a class="media-link" href="'+esc(u)+'" target="_blank" rel="noopener">🔗 リンクを開く（動画・資料など）</a>';
-    };
-    item.appendChild(img);
+    const mime = m.mime || '';
+    if(mime.indexOf('image/')===0){
+      const img = document.createElement('img');
+      img.src = m.url;
+      item.appendChild(img);
+    }else if(mime.indexOf('video/')===0){
+      const video = document.createElement('video');
+      video.src = m.url; video.controls = true; video.style.width = '100%'; video.style.display = 'block'; video.style.background = '#000';
+      item.appendChild(video);
+    }else{
+      const label = mime==='application/pdf' ? '📄 資料を開く' : '🔗 ファイルを開く';
+      item.innerHTML = '<a class="media-link" href="'+esc(m.url)+'" target="_blank" rel="noopener">'+label+(m.name?'（'+esc(m.name)+'）':'')+'</a>';
+    }
     mediaWrap.appendChild(item);
   });
   const canEdit = canManagePost(post);
-  document.getElementById('postDetailEditBtn').style.display = canEdit ? 'inline-flex' : 'none';
-  document.getElementById('postDetailDeleteBtn').style.display = canEdit ? 'inline-flex' : 'none';
-  document.getElementById('postDetailModal').classList.add('open');
+  document.getElementById('pdEditBtn').style.display = canEdit ? 'inline-flex' : 'none';
+  document.getElementById('pdDeleteBtn').style.display = canEdit ? 'inline-flex' : 'none';
 }
 
-function editPostFromDetail(){
-  closeModal('postDetailModal');
+function editPostFromPage(){
   openPostModal(_detailPost);
 }
 
-async function deletePostFromDetail(){
+async function deletePostFromPage(){
   if(!_detailPost) return;
   if(!confirm('この投稿を削除しますか？')) return;
   showToast('削除中...', 'info');
   try{
     await portalApi('portalDeletePost', {id:_detailPost.id});
     showToast('削除しました', 'success');
-    closeModal('postDetailModal');
     _postsLoaded = false;
-    loadAndRenderPosts();
+    location.hash = '#news';
   }catch(e){
     showToast('エラー: ' + e.message, 'error');
   }
 }
 
+// ------------------------------------------------------------
+//  投稿の作成・編集（ファイルアップロードはDriveに自動保存）
+// ------------------------------------------------------------
+var pendingMedia = [];
+
 function openPostModal(post){
   editingPostId = post ? post.id : null;
+  pendingMedia = post && post.media ? post.media.slice() : [];
   document.getElementById('postModalTitle').textContent = post ? '✎ 投稿を編集' : '＋ 新規投稿';
   document.getElementById('pm_category').value = post ? post.category : '研修案内';
   document.getElementById('pm_title').value = post ? post.title : '';
   document.getElementById('pm_body').value = post ? post.body : '';
-  document.getElementById('pm_media').value = post && post.media ? post.media.join('\n') : '';
+  document.getElementById('pm_fileInput').value = '';
   document.getElementById('pm_startDate').value = post ? (post.startDate || '') : '';
   document.getElementById('pm_endDate').value = post ? (post.endDate || '') : '';
+  renderPendingMediaList();
   document.getElementById('postModal').classList.add('open');
+}
+
+function renderPendingMediaList(){
+  const wrap = document.getElementById('pm_mediaList');
+  wrap.innerHTML = '';
+  pendingMedia.forEach(function(m, i){
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:6px 10px;background:var(--gray-bg);border-radius:8px;font-size:12px;';
+    row.innerHTML = '<span>'+mediaIcon(m.mime)+'</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">'+esc(m.name||m.url)+'</span>' +
+      '<span style="cursor:pointer;color:#c0392b;" onclick="removePendingMedia('+i+')">✕</span>';
+    wrap.appendChild(row);
+  });
+}
+function removePendingMedia(i){ pendingMedia.splice(i,1); renderPendingMediaList(); }
+
+function fileToDataUrl(file){
+  return new Promise(function(resolve, reject){
+    const reader = new FileReader();
+    reader.onload = function(){ resolve(reader.result); };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function handleMediaFileSelect(evt){
+  const files = Array.from(evt.target.files || []);
+  if(!files.length) return;
+  showToast('アップロード中...', 'info');
+  for(const file of files){
+    try{
+      const dataUrl = await fileToDataUrl(file);
+      const data = await portalApi('portalUploadPostMedia', {dataUrl: dataUrl, filename: file.name});
+      if(data.ok){
+        pendingMedia.push({url: data.url, mime: data.mime, name: file.name});
+        renderPendingMediaList();
+      }else{
+        showToast('アップロード失敗: ' + (data.message||''), 'error');
+      }
+    }catch(e){
+      showToast('アップロード失敗: ' + e.message, 'error');
+    }
+  }
+  showToast('アップロード完了', 'success');
+  evt.target.value = '';
 }
 
 async function savePost(){
   const title = document.getElementById('pm_title').value.trim();
   if(!title){ showToast('タイトルを入力してください', 'error'); return; }
-  const media = document.getElementById('pm_media').value.split('\n').map(function(s){return s.trim();}).filter(function(s){return s;});
   const startDate = document.getElementById('pm_startDate').value;
   const endDate = document.getElementById('pm_endDate').value;
   if(startDate && endDate && startDate > endDate){
@@ -1002,7 +1081,7 @@ async function savePost(){
     category: document.getElementById('pm_category').value,
     title: title,
     body: document.getElementById('pm_body').value.trim(),
-    media: media,
+    media: pendingMedia,
     startDate: startDate,
     endDate: endDate,
   };
@@ -1013,7 +1092,8 @@ async function savePost(){
     showToast('保存しました', 'success');
     closeModal('postModal');
     _postsLoaded = false;
-    loadAndRenderPosts();
+    if(editingPostId){ showPostDetailPage(editingPostId); }
+    else{ loadAndRenderPosts(); }
   }catch(e){
     showToast('エラー: ' + e.message, 'error');
   }

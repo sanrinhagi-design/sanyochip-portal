@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>お知らせ・活動報告｜山陽チップ工業株式会社</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --green-dark:#0F6E56;--green-main:#1D9E75;--green-light:#e6f4ea;
+  --amber:#EF9F27;--amber-light:#fffbeb;
+  --gray-bg:#f5f6f8;--gray-card:#fff;--gray-border:#e2e4e8;
+  --text-main:#1a1a18;--text-sub:#666660;
+  --shadow-sm:0 1px 3px rgba(0,0,0,.05);
+  --shadow-md:0 4px 12px rgba(0,0,0,.08);
+}
+html,body{height:100%;width:100%;overflow-x:hidden;}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--gray-bg);color:var(--text-main);min-height:100vh;display:flex;flex-direction:column;}
+
+#authOverlay{position:fixed;inset:0;background:linear-gradient(135deg,#0F6E56 0%,#1D9E75 60%,#2bb890 100%);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;text-align:center;}
+#authOverlay .logo{width:64px;height:64px;background:#fff;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;color:var(--green-main);margin-bottom:20px;}
+#authOverlay h1{color:#fff;font-size:22px;font-weight:900;margin-bottom:6px;}
+#authOverlay .sub{color:rgba(255,255,255,.85);font-size:13px;margin-bottom:36px;}
+#g_id_signin_container{margin-bottom:16px;}
+#authError{color:#ffdcdc;font-size:13px;margin-top:14px;display:none;max-width:340px;line-height:1.7;background:rgba(0,0,0,.15);border-radius:10px;padding:12px 16px;}
+
+.header{background:#fff;border-bottom:3px solid var(--green-main);padding:0 32px;height:72px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:var(--shadow-sm);flex-wrap:wrap;gap:8px;}
+.header-left{display:flex;align-items:center;gap:12px;}
+.back-link{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--green-main);font-weight:700;text-decoration:none;background:var(--green-light);padding:7px 13px;border-radius:8px;white-space:nowrap;}
+.back-link:hover{background:#c8ebd4;}
+.page-title{font-size:16px;font-weight:700;}
+.header-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.user-badge{font-size:13px;color:var(--text-sub);background:var(--gray-bg);padding:6px 14px;border-radius:20px;white-space:nowrap;}
+.hd-btn{padding:9px 16px;border:none;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;transition:background .15s;color:#fff;white-space:nowrap;}
+.hd-btn.green{background:var(--green-main);} .hd-btn.green:hover{background:var(--green-dark);}
+.hd-btn.gray{background:#888;} .hd-btn.gray:hover{background:#666;}
+
+.hero{background:linear-gradient(135deg,var(--green-dark) 0%,var(--green-main) 60%,#2bb890 100%);padding:32px;}
+.hero-inner{max-width:900px;margin:0 auto;}
+.hero-title{font-size:24px;font-weight:900;color:#fff;margin-bottom:6px;}
+.hero-title span{color:rgba(255,255,255,.75);font-weight:400;font-size:14px;display:block;margin-bottom:4px;}
+.hero-desc{font-size:13px;color:rgba(255,255,255,.85);line-height:1.7;}
+
+.main{flex:1;width:100%;max-width:900px;margin:0 auto;padding:24px;}
+.toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap;}
+.chips{display:flex;gap:8px;flex-wrap:wrap;}
+.chip{padding:7px 15px;border-radius:20px;font-size:13px;border:1px solid var(--gray-border);background:#fff;cursor:pointer;color:#555;white-space:nowrap;transition:all .15s;}
+.chip:hover{border-color:var(--green-main);color:var(--green-main);}
+.chip.active{background:var(--green-light);border-color:var(--green-main);color:var(--green-dark);font-weight:700;}
+
+.post-list{display:flex;flex-direction:column;gap:14px;}
+.post-card{background:var(--gray-card);border:1px solid var(--gray-border);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow-sm);cursor:pointer;transition:border-color .15s,background .15s;}
+.post-card:hover{border-color:var(--green-main);background:#f8fbff;}
+.post-card-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;}
+.cat-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap;}
+.cat-badge.研修案内{background:#e8f3fc;color:#185FA5;}
+.cat-badge.重機実演会報告{background:#fffbeb;color:#854F0B;}
+.cat-badge.お知らせ{background:var(--green-light);color:var(--green-dark);}
+.cat-badge.その他{background:#f0f0eb;color:#666;}
+.post-date{font-size:12px;color:#aaa;}
+.updated-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;background:#fce8e6;color:#c0392b;white-space:nowrap;}
+.period-badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:20px;background:#f0f0eb;color:#888;white-space:nowrap;}
+.post-title{font-size:16px;font-weight:700;margin-bottom:6px;}
+.post-excerpt{font-size:13px;color:var(--text-sub);line-height:1.6;white-space:pre-wrap;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;}
+.post-meta{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:#999;}
+.post-thumb-row{display:flex;gap:6px;margin-top:10px;}
+.post-thumb{width:64px;height:64px;border-radius:8px;object-fit:cover;background:#eee;flex-shrink:0;}
+
+.empty-msg,.loading-msg{text-align:center;color:var(--text-sub);padding:40px 20px;font-size:13px;background:#fff;border:1px dashed var(--gray-border);border-radius:14px;}
+.spinner{width:18px;height:18px;border:2px solid #ddd;border-top-color:var(--green-main);border-radius:50%;animation:spin .7s linear infinite;display:inline-block;vertical-align:middle;margin-right:8px;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:500;align-items:center;justify-content:center;padding:16px;}
+.modal-bg.open{display:flex;}
+.modal{background:#fff;border-radius:16px;width:100%;max-width:560px;max-height:90vh;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.2);}
+.modal-header{padding:18px 20px;border-bottom:1px solid var(--gray-border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;}
+.modal-header h2{font-size:15px;font-weight:700;}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:#888;padding:2px 7px;border-radius:6px;line-height:1;}
+.modal-close:hover{background:var(--gray-bg);}
+.modal-body{padding:20px;overflow-y:auto;flex:1;}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--gray-border);display:flex;gap:8px;justify-content:flex-end;flex-shrink:0;}
+.modal-footer.between{justify-content:space-between;}
+.form-field{display:flex;flex-direction:column;gap:5px;margin-bottom:13px;}
+.form-field label{font-size:12px;font-weight:600;color:var(--text-sub);}
+.form-field input,.form-field select,.form-field textarea{border:1px solid var(--gray-border);border-radius:8px;padding:9px 11px;font-size:13px;color:var(--text-main);background:#fff;width:100%;font-family:inherit;}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{outline:none;border-color:var(--green-main);}
+.form-field small{font-size:11px;color:#999;}
+.btn{padding:9px 17px;border:1px solid var(--gray-border);border-radius:8px;background:#fff;font-size:13px;cursor:pointer;font-weight:600;}
+.btn:hover{background:var(--gray-bg);}
+.btn-green{border:none;background:var(--green-main);color:#fff;} .btn-green:hover{background:var(--green-dark);}
+.btn-red{background:#fce8e6;color:#c0392b;border:1px solid #f5c6cb;} .btn-red:hover{background:#c0392b;color:#fff;}
+
+.detail-cat{margin-bottom:8px;}
+.detail-meta{font-size:12px;color:#999;margin-bottom:16px;}
+.detail-body{font-size:14px;line-height:1.9;white-space:pre-wrap;margin-bottom:18px;word-break:break-word;}
+.media-grid{display:flex;flex-direction:column;gap:10px;}
+.media-item{border:1px solid var(--gray-border);border-radius:10px;overflow:hidden;}
+.media-item img{width:100%;display:block;max-height:420px;object-fit:contain;background:#f5f6f8;}
+.media-link{display:block;padding:12px 14px;font-size:13px;color:var(--green-dark);text-decoration:none;background:var(--green-light);}
+.media-link:hover{background:#c8ebd4;}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:10px 22px;border-radius:8px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.14);opacity:0;transition:opacity .3s;pointer-events:none;z-index:9999;white-space:nowrap;}
+.toast.show{opacity:1;}
+.toast.success{background:#1a6b2e;color:#fff;}
+.toast.error{background:#9b2a1e;color:#fff;}
+.toast.info{background:#185FA5;color:#fff;}
+
+@media(max-width:600px){
+  .header{padding:0 12px;height:auto;min-height:64px;padding-top:8px;padding-bottom:8px;}
+  .main{padding:14px 10px 60px;}
+  .hd-btn,.btn{min-height:44px;font-size:14px;}
+  .post-card{padding:14px 16px;}
+}
+</style>
+</head>
+<body>
+
+<div id="authOverlay">
+  <div class="logo">山</div>
+  <h1>お知らせ・活動報告</h1>
+  <div class="sub">山陽チップ工業株式会社</div>
+  <div id="g_id_signin_container"></div>
+  <div id="authError"></div>
+</div>
+
+<div class="app-body" id="appBody" style="display:none;">
+
+<header class="header">
+  <div class="header-left">
+    <a href="../" class="back-link">&#8592; 業務ポータル</a>
+    <div class="page-title">お知らせ・活動報告</div>
+  </div>
+  <div class="header-right">
+    <span class="user-badge" id="userBadge"></span>
+    <button class="hd-btn green" id="newPostBtn" style="display:none;" onclick="openPostModal(null)">＋ 新規投稿</button>
+    <button class="hd-btn gray" onclick="doLogout()">ログアウト</button>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="hero-inner">
+    <div class="hero-title"><span>News &amp; Reports</span>お知らせ・活動報告</div>
+    <div class="hero-desc">研修の案内や重機実演会の報告など、現場からの情報をここにまとめています。</div>
+  </div>
+</div>
+
+<main class="main">
+  <div class="toolbar">
+    <div class="chips" id="categoryChips"></div>
+  </div>
+  <div class="post-list" id="postList"><div class="loading-msg"><span class="spinner"></span>読み込み中...</div></div>
+</main>
+
+<!-- 投稿詳細モーダル -->
+<div class="modal-bg" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="detailTitle">投稿</h2>
+      <button class="modal-close" onclick="closeModal('detailModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="detail-cat"><span class="cat-badge" id="detailCatBadge"></span></div>
+      <div class="detail-meta" id="detailMeta"></div>
+      <div class="detail-body" id="detailBody"></div>
+      <div class="media-grid" id="detailMedia"></div>
+    </div>
+    <div class="modal-footer between" id="detailFooter">
+      <button class="btn btn-red" id="detailDeleteBtn" style="display:none;" onclick="deletePostFromDetail()">削除</button>
+      <div style="display:flex;gap:8px;">
+        <button class="btn" id="detailEditBtn" style="display:none;" onclick="editPostFromDetail()">編集</button>
+        <button class="btn" onclick="closeModal('detailModal')">閉じる</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 投稿作成・編集モーダル -->
+<div class="modal-bg" id="postModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="postModalTitle">＋ 新規投稿</h2>
+      <button class="modal-close" onclick="closeModal('postModal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-field">
+        <label>カテゴリ</label>
+        <select id="pm_category">
+          <option value="研修案内">研修案内</option>
+          <option value="重機実演会報告">重機実演会報告</option>
+          <option value="お知らせ">お知らせ</option>
+          <option value="その他">その他</option>
+        </select>
+      </div>
+      <div class="form-field"><label>タイトル *</label><input type="text" id="pm_title" placeholder="例: 〇〇研修のご案内"></div>
+      <div class="form-field"><label>本文</label><textarea id="pm_body" rows="7" placeholder="内容を入力してください"></textarea></div>
+      <div class="form-field">
+        <label>写真・動画のリンク（任意、1行につき1つ）</label>
+        <textarea id="pm_media" rows="3" placeholder="Google DriveやGoogle Photosの共有リンクを貼り付けてください"></textarea>
+        <small>Google Driveの画像は自動でプレビュー表示されます。動画やその他ファイルはリンクとして表示されます。</small>
+      </div>
+      <div class="form-row" style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="form-field"><label>表示開始日（任意）</label><input type="date" id="pm_startDate"></div>
+        <div class="form-field"><label>表示終了日（任意）</label><input type="date" id="pm_endDate"></div>
+      </div>
+      <small style="color:#999;display:block;margin-top:-6px;margin-bottom:10px;">未入力の場合は制限なく常に表示されます。期間外は一般ユーザーの一覧に表示されません。</small>
+    </div>
+    <div class="modal-footer">
+      <button class="btn" onclick="closeModal('postModal')">キャンセル</button>
+      <button class="btn btn-green" onclick="savePost()">保存</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+<footer style="background:#fff;border-top:1px solid var(--gray-border);padding:16px 32px;font-size:13px;color:var(--text-sub);text-align:center;">&copy; 山陽チップ工業株式会社 — 社内業務ポータル</footer>
+
+</div>
+<!-- /appBody -->
+
+<script>
+const GAS_URL = 'https://script.google.com/macros/s/AKfycbzNavmjkCgjqqKRoam-xFtyNb0o31TGcVP_zN93Ge4hoVw8xKYbjXpapGGkBYFNFAak/exec';
+const GOOGLE_CLIENT_ID = '701718869898-mqj947fmfu2ej0lkgfhkfb9fnssrh6gb.apps.googleusercontent.com';
+const CATEGORIES = ['すべて','研修案内','重機実演会報告','お知らせ','その他'];
+
+var CURRENT_USER = null;
+var CAN_POST = false;
+var ALL_POSTS = [];
+var activeCategory = 'すべて';
+var editingPostId = null;
+
+function postToGas(payload, timeoutMs){
+  return new Promise((resolve, reject)=>{
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', GAS_URL, true);
+    if(timeoutMs) xhr.timeout = timeoutMs;
+    xhr.onload = function(){
+      if(xhr.status >= 200 && xhr.status < 300){
+        try{ resolve(JSON.parse(xhr.responseText)); }
+        catch(e){ reject(new Error('レスポンスの解析に失敗しました')); }
+      }else{
+        reject(new Error('サーバーエラー (status: '+xhr.status+')'));
+      }
+    };
+    xhr.onerror = function(){ reject(new Error('通信に失敗しました')); };
+    xhr.ontimeout = function(){ reject(new Error('タイムアウトしました')); };
+    xhr.send(JSON.stringify(payload));
+  });
+}
+
+function getDeviceToken(){ return localStorage.getItem('portalDeviceToken') || ''; }
+function setDeviceToken(t){ localStorage.setItem('portalDeviceToken', t); }
+function clearDeviceToken(){ localStorage.removeItem('portalDeviceToken'); }
+
+async function portalApi(action, params){
+  const payload = Object.assign({action:action, deviceToken:getDeviceToken()}, params||{});
+  const data = await postToGas(payload);
+  if(data && (data.status==='error') && /認証|ログイン/.test(data.message||'')){
+    clearDeviceToken();
+    showLoginView('セッションの有効期限が切れました。再度ログインしてください。');
+  }
+  return data;
+}
+
+function initGoogleSignIn(){
+  if(window.google && google.accounts && google.accounts.id){
+    google.accounts.id.initialize({client_id: GOOGLE_CLIENT_ID, callback: onGoogleSignIn});
+    google.accounts.id.renderButton(document.getElementById('g_id_signin_container'), {theme:'filled_blue', size:'large', text:'signin_with', locale:'ja'});
+  }else{
+    setTimeout(initGoogleSignIn, 200);
+  }
+}
+
+async function onGoogleSignIn(response){
+  try{
+    const data = await postToGas({action:'portalAuth', idToken:response.credential});
+    if(data.ok){
+      setDeviceToken(data.deviceToken);
+      CURRENT_USER = {email:data.email, name:data.name, rank:data.rank, access:data.access};
+      showApp();
+    }else{
+      showAuthError((data.message||'ログインに失敗しました') + '\n業務ポータルで利用申請を行ってください。');
+    }
+  }catch(e){
+    showAuthError('通信エラー: ' + e.message);
+  }
+}
+
+function showAuthError(msg){
+  const el = document.getElementById('authError');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function showLoginView(msg){
+  clearDeviceToken();
+  document.getElementById('appBody').style.display = 'none';
+  document.getElementById('authOverlay').style.display = 'flex';
+  if(msg) showAuthError(msg);
+}
+
+function doLogout(){ clearDeviceToken(); location.reload(); }
+
+async function initApp(){
+  initGoogleSignIn();
+  const token = getDeviceToken();
+  if(!token) return;
+  try{
+    const data = await portalApi('portalGetPosts', {});
+    if(data.ok){
+      ALL_POSTS = data.data || [];
+      CAN_POST = !!data.canPost;
+      CURRENT_USER = data.user || CURRENT_USER;
+      await loadUserBadgeFallback();
+      showApp(true);
+    }else{
+      showLoginView(data.message || 'セッションが無効です。再度ログインしてください。');
+    }
+  }catch(e){
+    showLoginView('通信エラー: ' + e.message);
+  }
+}
+
+// portalGetPosts はユーザー情報を返さないため、バッジ表示用に軽量取得する
+async function loadUserBadgeFallback(){
+  if(CURRENT_USER && CURRENT_USER.email) return;
+  try{
+    const data = await portalApi('portalGetHomeData', {});
+    if(data.ok) CURRENT_USER = data.user;
+  }catch(e){}
+}
+
+function showApp(){
+  document.getElementById('authOverlay').style.display = 'none';
+  document.getElementById('appBody').style.display = 'block';
+  document.getElementById('userBadge').textContent = (CURRENT_USER && (CURRENT_USER.name || CURRENT_USER.email)) || '';
+  document.getElementById('newPostBtn').style.display = CAN_POST ? 'flex' : 'none';
+  renderCategoryChips();
+  renderPostList();
+}
+
+document.addEventListener('DOMContentLoaded', initApp);
+
+function renderCategoryChips(){
+  const wrap = document.getElementById('categoryChips');
+  wrap.innerHTML = '';
+  CATEGORIES.forEach(function(cat){
+    const el = document.createElement('button');
+    el.className = 'chip' + (cat===activeCategory ? ' active' : '');
+    el.textContent = cat;
+    el.onclick = function(){ activeCategory = cat; renderCategoryChips(); renderPostList(); };
+    wrap.appendChild(el);
+  });
+}
+
+function extractDriveId(url){
+  const m = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  return m ? m[1] : null;
+}
+function mediaThumb(url){
+  const id = extractDriveId(url);
+  if(id) return 'https://drive.google.com/thumbnail?id='+id+'&sz=w1000';
+  return url;
+}
+
+function canManagePost(post){
+  const isOwner = CURRENT_USER && post.authorEmail && CURRENT_USER.email && post.authorEmail.toLowerCase()===CURRENT_USER.email.toLowerCase();
+  const isAdmin = CURRENT_USER && (CURRENT_USER.rank==='admin' || CURRENT_USER.rank==='manager');
+  return CAN_POST && (isOwner || isAdmin);
+}
+
+function renderPostList(){
+  const wrap = document.getElementById('postList');
+  let filtered = activeCategory==='すべて' ? ALL_POSTS : ALL_POSTS.filter(function(p){ return p.category===activeCategory; });
+  // 表示期間外の投稿は、管理・編集できる人にだけ「期間外」バッジ付きで見せ、それ以外には表示しない
+  filtered = filtered.filter(function(p){ return p.inPeriod || canManagePost(p); });
+  if(!filtered.length){
+    wrap.innerHTML = '<div class="empty-msg">投稿はまだありません</div>';
+    return;
+  }
+  wrap.innerHTML = '';
+  filtered.forEach(function(post){
+    const card = document.createElement('div');
+    card.className = 'post-card';
+    card.onclick = function(){ openDetailModal(post); };
+    let thumbHtml = '';
+    if(post.media && post.media.length){
+      thumbHtml = '<div class="post-thumb-row">' + post.media.slice(0,4).map(function(u){
+        return '<img class="post-thumb" src="'+esc(mediaThumb(u))+'" onerror="this.style.display=\'none\'">';
+      }).join('') + '</div>';
+    }
+    const updatedBadge = post.wasEdited ? '<span class="updated-badge">更新しました</span>' : '';
+    const periodBadge = !post.inPeriod ? '<span class="period-badge">🔒 表示期間外</span>' : '';
+    card.innerHTML =
+      '<div class="post-card-top">' +
+        '<span class="cat-badge ' + esc(post.category) + '">' + esc(post.category) + '</span>' +
+        updatedBadge + periodBadge +
+        '<span class="post-date">' + esc(post.createdAt) + '</span>' +
+      '</div>' +
+      '<div class="post-title">' + esc(post.title) + '</div>' +
+      '<div class="post-excerpt">' + esc(post.body) + '</div>' +
+      thumbHtml +
+      '<div class="post-meta">投稿者: ' + esc(post.authorName || post.authorEmail) + '</div>';
+    wrap.appendChild(card);
+  });
+}
+
+let _detailPost = null;
+function openDetailModal(post){
+  _detailPost = post;
+  document.getElementById('detailTitle').textContent = post.title;
+  const badge = document.getElementById('detailCatBadge');
+  badge.textContent = post.category;
+  badge.className = 'cat-badge ' + post.category;
+  let metaText = '投稿者: ' + (post.authorName || post.authorEmail) + '　/　投稿日: ' + post.createdAt;
+  if(post.wasEdited) metaText += '　/　🔴 更新しました（' + post.updatedAt + '）';
+  if(post.startDate || post.endDate) metaText += '　/　表示期間: ' + (post.startDate || '指定なし') + ' 〜 ' + (post.endDate || '指定なし');
+  if(!post.inPeriod) metaText += '　/　🔒 現在は表示期間外です';
+  document.getElementById('detailMeta').textContent = metaText;
+  document.getElementById('detailBody').textContent = post.body;
+  const mediaWrap = document.getElementById('detailMedia');
+  mediaWrap.innerHTML = '';
+  (post.media||[]).forEach(function(u){
+    const item = document.createElement('div');
+    item.className = 'media-item';
+    const img = document.createElement('img');
+    img.src = mediaThumb(u);
+    img.onerror = function(){
+      item.innerHTML = '<a class="media-link" href="'+esc(u)+'" target="_blank" rel="noopener">🔗 リンクを開く（動画・資料など）</a>';
+    };
+    item.appendChild(img);
+    mediaWrap.appendChild(item);
+  });
+  const canEdit = canManagePost(post);
+  document.getElementById('detailEditBtn').style.display = canEdit ? 'inline-flex' : 'none';
+  document.getElementById('detailDeleteBtn').style.display = canEdit ? 'inline-flex' : 'none';
+  document.getElementById('detailModal').classList.add('open');
+}
+
+function editPostFromDetail(){
+  closeModal('detailModal');
+  openPostModal(_detailPost);
+}
+
+async function deletePostFromDetail(){
+  if(!_detailPost) return;
+  if(!confirm('この投稿を削除しますか？')) return;
+  showToast('削除中...', 'info');
+  try{
+    await portalApi('portalDeletePost', {id:_detailPost.id});
+    showToast('削除しました', 'success');
+    closeModal('detailModal');
+    reloadPosts();
+  }catch(e){
+    showToast('エラー: ' + e.message, 'error');
+  }
+}
+
+function openPostModal(post){
+  editingPostId = post ? post.id : null;
+  document.getElementById('postModalTitle').textContent = post ? '✎ 投稿を編集' : '＋ 新規投稿';
+  document.getElementById('pm_category').value = post ? post.category : '研修案内';
+  document.getElementById('pm_title').value = post ? post.title : '';
+  document.getElementById('pm_body').value = post ? post.body : '';
+  document.getElementById('pm_media').value = post && post.media ? post.media.join('\n') : '';
+  document.getElementById('pm_startDate').value = post ? (post.startDate || '') : '';
+  document.getElementById('pm_endDate').value = post ? (post.endDate || '') : '';
+  document.getElementById('postModal').classList.add('open');
+}
+
+async function savePost(){
+  const title = document.getElementById('pm_title').value.trim();
+  if(!title){ showToast('タイトルを入力してください', 'error'); return; }
+  const media = document.getElementById('pm_media').value.split('\n').map(function(s){return s.trim();}).filter(function(s){return s;});
+  const startDate = document.getElementById('pm_startDate').value;
+  const endDate = document.getElementById('pm_endDate').value;
+  if(startDate && endDate && startDate > endDate){
+    showToast('表示終了日は表示開始日より後の日付にしてください', 'error');
+    return;
+  }
+  const post = {
+    category: document.getElementById('pm_category').value,
+    title: title,
+    body: document.getElementById('pm_body').value.trim(),
+    media: media,
+    startDate: startDate,
+    endDate: endDate,
+  };
+  showToast('保存中...', 'info');
+  try{
+    if(editingPostId){ await portalApi('portalUpdatePost', {id:editingPostId, post:post}); }
+    else{ await portalApi('portalAddPost', {post:post}); }
+    showToast('保存しました', 'success');
+    closeModal('postModal');
+    reloadPosts();
+  }catch(e){
+    showToast('エラー: ' + e.message, 'error');
+  }
+}
+
+async function reloadPosts(){
+  try{
+    const data = await portalApi('portalGetPosts', {});
+    if(data.ok){
+      ALL_POSTS = data.data || [];
+      CAN_POST = !!data.canPost;
+      renderPostList();
+    }
+  }catch(e){
+    showToast('再読み込みに失敗しました: ' + e.message, 'error');
+  }
+}
+
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); }
+function showToast(msg, type){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type + ' show';
+  clearTimeout(t._tid);
+  t._tid = setTimeout(function(){ t.classList.remove('show'); }, 4000);
+}
+
+document.addEventListener('DOMContentLoaded', function(){
+  document.querySelectorAll('.modal-bg').forEach(function(m){
+    m.addEventListener('click', function(e){ if(e.target === this) m.classList.remove('open'); });
+  });
+});
+</script>
+</body>
+</html>

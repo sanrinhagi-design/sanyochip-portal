@@ -599,7 +599,7 @@ body{font-family:'Noto Sans JP',sans-serif;background:var(--gray-bg);color:var(-
         <div class="form-field"><label>表示開始日（任意）</label><input type="date" id="pm_startDate"></div>
         <div class="form-field"><label>表示終了日（任意）</label><input type="date" id="pm_endDate"></div>
       </div>
-      <small style="color:#999;display:block;margin-top:-6px;margin-bottom:10px;">未入力の場合は制限なく常に表示されます。期間外は一般ユーザーの一覧に表示されません。</small>
+      <small style="color:#999;display:block;margin-top:-6px;margin-bottom:10px;">未入力の場合は制限なく常に表示されます。期間外は誰の一覧にも表示されなくなります。</small>
     </div>
     <div class="modal-footer">
       <button class="btn" onclick="closeModal('postModal')">キャンセル</button>
@@ -876,10 +876,11 @@ var activeNewsCategory = 'すべて';
 var editingPostId = null;
 var _postsLoaded = false;
 
+// 編集・削除ができるのは投稿者本人、または管理者/中間ランクのみ
 function canManagePost(post){
   const isOwner = CURRENT_USER && post.authorEmail && CURRENT_USER.email && post.authorEmail.toLowerCase()===CURRENT_USER.email.toLowerCase();
   const isAdmin = CURRENT_USER && (CURRENT_USER.rank==='admin' || CURRENT_USER.rank==='manager');
-  return CAN_POST && (isOwner || isAdmin);
+  return isOwner || isAdmin;
 }
 
 async function loadAndRenderPosts(){
@@ -918,7 +919,8 @@ function renderNewsCategoryChips(){
 function renderPostList(){
   const wrap = document.getElementById('postList');
   let filtered = activeNewsCategory==='すべて' ? ALL_POSTS : ALL_POSTS.filter(function(p){ return p.category===activeNewsCategory; });
-  filtered = filtered.filter(function(p){ return p.inPeriod || canManagePost(p); });
+  // 表示期間外の投稿は、権限に関わらず誰の一覧にも表示しない
+  filtered = filtered.filter(function(p){ return p.inPeriod; });
   if(!filtered.length){
     wrap.innerHTML = '<div class="empty-msg">投稿はまだありません</div>';
     return;
@@ -1558,7 +1560,7 @@ function buildNoticeEl(n, isAuto){
   const size  = sizeMap[n.size]   || sizeMap.md;
   let textHtml = esc(n.text).replace(/\n/g, '<br>');
   if(n.url){
-    textHtml = '<a href="' + esc(n.url) + '" target="_blank" style="color:inherit;text-decoration:underline;">' +
+    textHtml = '<a href="' + esc(n.url) + '" style="color:inherit;text-decoration:underline;">' +
       textHtml + ' <span style="font-size:.8em;">🔗</span></a>';
   }
   const editBtn = isAuto ? '' : '<button class="list-edit-btn edit" onclick="openNoticeModal(\'' + esc(n.id) + '\')">編集</button>';

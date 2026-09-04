@@ -86,6 +86,8 @@ body{font-family:'Noto Sans JP',sans-serif;background:var(--gray-bg);color:var(-
 .list-item{background:var(--gray-card);border:1px solid var(--gray-border);border-radius:14px;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;text-decoration:none;transition:background .15s,border-color .15s;box-shadow:var(--shadow-sm);}
 .list-item:hover:not(.locked){background:#f8fbff;border-color:var(--green-main);}
 .list-item.locked{opacity:.5;pointer-events:none;background:#fafafa;}
+.list-item.hidden-item{opacity:.55;background:#fafafa;border-style:dashed;}
+.list-item.hidden-item .list-edit-btns{pointer-events:auto;}
 .list-item-left{display:flex;align-items:center;gap:18px;flex:1;min-width:0;}
 .list-icon{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:28px;flex-shrink:0;}
 .list-icon.green{background:var(--green-light);}
@@ -1359,14 +1361,15 @@ function renderList(){
 
   allSystems.forEach(function(sys){
     const isHidden = HIDDEN_SYSTEMS.indexOf(sys.id) !== -1;
-    if(isHidden && !isAdmin) return; // 非表示に設定されたシステムは管理者以外には見せない
+    // 非表示のシステムは、管理者が「管理モード」中のときだけ管理用に見える。それ以外は誰にも表示しない
+    if(isHidden && !(isAdmin && isAdminMode)) return;
 
     const required  = (sys.access || '').split(',').map(function(a){return a.trim();}).filter(Boolean);
     const canAccess = isAdmin || required.length === 0 || required.some(function(r){ return myAccess.indexOf(r) !== -1; });
     const isLink    = canAccess && !sys.coming && sys.url && !isHidden;
 
     const el = document.createElement(isLink ? 'a' : 'div');
-    el.className = 'list-item' + (!canAccess && !sys.coming ? ' locked' : '') + (isHidden ? ' locked' : '');
+    el.className = 'list-item' + (!canAccess && !sys.coming ? ' locked' : '') + (isHidden ? ' hidden-item' : '');
     if(isLink){
       el.href   = sys.url;
       el.target = (sys.newTab || !sys.fixed) ? '_blank' : '_self';
@@ -1432,6 +1435,7 @@ function toggleAdminMode(){
     btn.textContent = '⚙ 管理モード';
     btn.style.background = 'var(--amber)';
   }
+  renderList();
 }
 
 // ============================================================

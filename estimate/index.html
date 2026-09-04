@@ -370,8 +370,14 @@ td.vt{text-align:center;padding:2px 2px;}
 </head>
 <body>
 
+<!-- ============ 起動時の確認中オーバーレイ（保存済みのログイン状態を裏で確認する間だけ表示） ============ -->
+<div id="bootLoading" style="position:fixed;inset:0;background:linear-gradient(135deg,#0F6E56 0%,#1D9E75 60%,#2bb890 100%);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+  <div style="width:32px;height:32px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:bootSpin .7s linear infinite;"></div>
+  <style>@keyframes bootSpin{to{transform:rotate(360deg);}}</style>
+</div>
+
 <!-- ============ ログイン前オーバーレイ ============ -->
-<div id="authOverlay">
+<div id="authOverlay" style="display:none;">
   <div class="logo">見</div>
   <h1>見積書作成システム</h1>
   <div class="sub">山陽チップ工業株式会社</div>
@@ -1080,12 +1086,14 @@ async function onGoogleSignIn(response){
 }
 
 function showAuthOverlay(msg){
+  document.getElementById('bootLoading').style.display='none';
   document.getElementById('authOverlay').style.display='flex';
   document.getElementById('appBody').style.display='none';
   if(msg) showAuthError(msg);
   initGoogleSignIn();
 }
 function hideAuthOverlay(){
+  document.getElementById('bootLoading').style.display='none';
   document.getElementById('authOverlay').style.display='none';
   document.getElementById('appBody').style.display='block';
 }
@@ -2424,12 +2432,15 @@ async function initApp(){
 //  起動：deviceTokenがあれば自動ログイン、なければログイン画面
 // ============================================================
 (async function boot(){
-  initGoogleSignIn();
   const token = getDeviceToken();
   if(!token){
-    return; // ログイン画面のまま
+    // 未ログイン：確認中オーバーレイは不要。すぐログイン画面を出す
+    document.getElementById('bootLoading').style.display = 'none';
+    document.getElementById('authOverlay').style.display = 'flex';
+    initGoogleSignIn();
+    return;
   }
-  // 既存のdeviceTokenがあれば、estimateGetAllListsを軽い疎通確認として使う
+  // 保存済みのdeviceTokenがある場合は、ログイン画面を出さずに裏でestimateGetAllListsを疎通確認に使う
   try{
     const j = await estimateApi('estimateGetAllLists', {});
     if(j && j.ok !== false){

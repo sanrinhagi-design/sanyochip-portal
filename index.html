@@ -221,8 +221,13 @@ body{font-family:'Noto Sans JP',sans-serif;background:var(--gray-bg);color:var(-
 </head>
 <body>
 
+<!-- ============ 起動時の確認中オーバーレイ（保存済みのログイン状態を裏で確認する間だけ表示） ============ -->
+<div id="bootLoading" style="position:fixed;inset:0;background:linear-gradient(135deg,#0F6E56 0%,#1D9E75 60%,#2bb890 100%);z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+  <div class="spinner" style="width:32px;height:32px;border-width:3px;border-color:rgba(255,255,255,.35);border-top-color:#fff;"></div>
+</div>
+
 <!-- ============ ログイン前オーバーレイ ============ -->
-<div id="authOverlay">
+<div id="authOverlay" style="display:none;">
   <div id="authLoginView">
     <div class="logo">山</div>
     <h1>業務ポータル</h1>
@@ -291,7 +296,12 @@ body{font-family:'Noto Sans JP',sans-serif;background:var(--gray-bg);color:var(-
       <div class="section-label-left">お知らせ <div class="section-line"></div></div>
       <button class="admin-add-btn" onclick="openNoticeModal(null)">＋ 追加</button>
     </div>
-    <div id="noticeDisplay" style="margin-bottom:28px;"></div>
+    <div id="noticeDisplay" style="margin-bottom:20px;"></div>
+
+    <div class="section-label" id="autoNoticeLabel" style="display:none;">
+      <div class="section-label-left">📰 投稿からの自動通知 <div class="section-line"></div></div>
+    </div>
+    <div id="autoNoticeDisplay" style="margin-bottom:28px;"></div>
 
     <div class="section-label">
       <div class="section-label-left">社内システム一覧 <div class="section-line"></div></div>
@@ -322,7 +332,11 @@ body{font-family:'Noto Sans JP',sans-serif;background:var(--gray-bg);color:var(-
 <!-- ============ サブページ（投稿詳細） ============ -->
 <div id="postDetailView" style="display:none;">
   <main class="main">
-    <div style="margin-bottom:14px;"><a href="#" class="back-link" onclick="location.hash='#news';return false;">&#8592; お知らせ一覧</a></div>
+    <div style="margin-bottom:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <a href="#" class="back-link" onclick="location.hash='';return false;">&#8592; 業務ポータル</a>
+      <span style="color:#ccc;">/</span>
+      <a href="#" class="back-link" onclick="location.hash='#news';return false;">お知らせ・活動報告</a>
+    </div>
     <div style="background:var(--gray-card);border:1px solid var(--gray-border);border-radius:14px;padding:28px 24px;">
       <div class="detail-cat"><span class="cat-badge" id="pdCatBadge"></span></div>
       <h1 id="pdTitle" style="font-size:20px;font-weight:800;margin-bottom:10px;"></h1>
@@ -683,10 +697,12 @@ function showAuthError(msg){
 
 function showLoginView(msg){
   clearDeviceToken();
+  document.getElementById('bootLoading').style.display = 'none';
   document.getElementById('appBody').style.display = 'none';
   document.getElementById('authOverlay').style.display = 'flex';
   document.getElementById('authLoginView').style.display = 'block';
   document.getElementById('requestCard').classList.remove('show');
+  initGoogleSignIn();
   if(msg) showAuthError(msg);
 }
 
@@ -726,11 +742,15 @@ function doLogout(){
 //  起動時：deviceTokenがあれば自動ログイン、なければログイン画面
 // ============================================================
 async function initApp(){
-  initGoogleSignIn();
   const token = getDeviceToken();
   if(!token){
-    return; // ログイン画面のまま
+    // 未ログイン：確認中オーバーレイは不要。すぐログイン画面を出す
+    document.getElementById('bootLoading').style.display = 'none';
+    document.getElementById('authOverlay').style.display = 'flex';
+    initGoogleSignIn();
+    return;
   }
+  // 保存済みのログイン状態がある場合は、ログイン画面を出さずに裏で確認する
   try{
     const data = await portalApi('portalGetHomeData', {});
     if(data.ok){
@@ -738,6 +758,7 @@ async function initApp(){
       allCards = data.cards || [];
       NOTICES_DATA = data.notices || [];
       ALL_PERMISSIONS = data.permissions || [];
+      HIDDEN_SYSTEMS = data.hiddenSystems || [];
       showApp(true);
     }else{
       showLoginView(data.message || 'セッションが無効です。再度ログインしてください。');
@@ -748,6 +769,7 @@ async function initApp(){
 }
 
 function showApp(alreadyLoaded){
+  document.getElementById('bootLoading').style.display = 'none';
   document.getElementById('authOverlay').style.display = 'none';
   document.getElementById('appBody').style.display = 'block';
   document.getElementById('userBadge').textContent = CURRENT_USER.name || CURRENT_USER.email;
@@ -837,6 +859,7 @@ var editingNoticeId = null;
 var allCards = [];
 var NOTICES_DATA = [];
 var ALL_PERMISSIONS = [];
+var HIDDEN_SYSTEMS = [];
 
 document.addEventListener('DOMContentLoaded', initApp);
 
@@ -1311,6 +1334,7 @@ async function loadAndRenderCards(){
     if(data.ok){
       allCards = data.cards || [];
       ALL_PERMISSIONS = data.permissions || [];
+      HIDDEN_SYSTEMS = data.hiddenSystems || [];
       renderList();
     }
   }catch(e){
@@ -1334,38 +1358,47 @@ function renderList(){
   );
 
   allSystems.forEach(function(sys){
+    const isHidden = HIDDEN_SYSTEMS.indexOf(sys.id) !== -1;
+    if(isHidden && !isAdmin) return; // 非表示に設定されたシステムは管理者以外には見せない
+
     const required  = (sys.access || '').split(',').map(function(a){return a.trim();}).filter(Boolean);
     const canAccess = isAdmin || required.length === 0 || required.some(function(r){ return myAccess.indexOf(r) !== -1; });
-    const isLink    = canAccess && !sys.coming && sys.url;
+    const isLink    = canAccess && !sys.coming && sys.url && !isHidden;
 
     const el = document.createElement(isLink ? 'a' : 'div');
-    el.className = 'list-item' + (!canAccess && !sys.coming ? ' locked' : '');
+    el.className = 'list-item' + (!canAccess && !sys.coming ? ' locked' : '') + (isHidden ? ' locked' : '');
     if(isLink){
       el.href   = sys.url;
       el.target = (sys.newTab || !sys.fixed) ? '_blank' : '_self';
     }
 
-    const lockBadge   = (!canAccess && !sys.coming) ? '<span class="badge-sm badge-locked">🔒 権限なし</span>' : '';
+    const lockBadge   = (!canAccess && !sys.coming && !isHidden) ? '<span class="badge-sm badge-locked">🔒 権限なし</span>' : '';
     const comingBadge = sys.coming ? '<span class="badge-sm badge-coming">準備中</span>' : '';
+    const hiddenBadge = isHidden ? '<span class="badge-sm badge-locked">🚫 非表示中</span>' : '';
 
     let editBtns = '';
-    if(!sys.fixed){
-      editBtns =
-        '<div class="list-edit-btns">' +
+    if(isAdmin){
+      editBtns = '<div class="list-edit-btns">';
+      editBtns += '<button class="list-edit-btn ' + (isHidden?'edit':'del') + '" ' +
+        'onclick="event.preventDefault();event.stopPropagation();toggleSystemVisibility(\'' + esc(sys.id) + '\')">' +
+        (isHidden ? '👁 表示する' : '🚫 非表示にする') + '</button>';
+      if(!sys.fixed){
+        editBtns +=
           '<button class="list-edit-btn edit" ' +
             'onclick="event.preventDefault();event.stopPropagation();openCardEditModal(\'' + esc(sys.id) + '\')">' +
             '編集</button>' +
           '<button class="list-edit-btn del" ' +
             'onclick="event.preventDefault();event.stopPropagation();deleteCard(\'' + esc(sys.id) + '\')">' +
-            '削除</button>' +
-        '</div>';
+            '削除</button>';
+      }
+      editBtns += '</div>';
     }
 
     el.innerHTML =
       '<div class="list-item-left">' +
         '<div class="list-icon ' + (sys.color || 'green') + '">' + (sys.icon || '📄') + '</div>' +
         '<div class="list-text">' +
-          '<div class="list-title">' + esc(sys.title) + ' ' + lockBadge + comingBadge + '</div>' +
+          '<div class="list-title">' + esc(sys.title) + ' ' + lockBadge + comingBadge + hiddenBadge + '</div>' +
           '<div class="list-desc">'  + esc(sys.desc  || '') + '</div>' +
         '</div>' +
       '</div>' +
@@ -1481,6 +1514,20 @@ async function deleteCard(id){
   }
 }
 
+async function toggleSystemVisibility(systemId){
+  try{
+    const data = await portalApi('portalToggleSystemVisibility', {systemId: systemId});
+    if(data.ok){
+      HIDDEN_SYSTEMS = data.hiddenSystems || [];
+      renderList();
+    }else{
+      showToast('エラー: ' + (data.message||''), 'error');
+    }
+  }catch(e){
+    showToast('エラー: ' + e.message, 'error');
+  }
+}
+
 // ============================================================
 //  お知らせ
 // ============================================================
@@ -1500,36 +1547,53 @@ async function loadAndRenderNotices(){
   }
 }
 
+function buildNoticeEl(n, isAuto){
+  const colorMap = { default:'var(--text-main)', red:'#c0392b', blue:'#185FA5', green:'#1D9E75', amber:'#EF9F27' };
+  const sizeMap  = { xs:'11px', sm:'12px', md:'13px', lg:'15px', xl:'18px' };
+  const color = colorMap[n.color] || colorMap.default;
+  const size  = sizeMap[n.size]   || sizeMap.md;
+  let textHtml = esc(n.text).replace(/\n/g, '<br>');
+  if(n.url){
+    textHtml = '<a href="' + esc(n.url) + '" target="_blank" style="color:inherit;text-decoration:underline;">' +
+      textHtml + ' <span style="font-size:.8em;">🔗</span></a>';
+  }
+  const editBtn = isAuto ? '' : '<button class="list-edit-btn edit" onclick="openNoticeModal(\'' + esc(n.id) + '\')">編集</button>';
+  const el = document.createElement('div');
+  el.className = 'notice-item';
+  el.innerHTML =
+    '<div class="notice-content">' +
+      '<span class="notice-icon">' + esc(n.icon || '📌') + '</span>' +
+      '<div class="notice-text" style="color:' + color + ';font-size:' + size + ';">' + textHtml + '</div>' +
+    '</div>' +
+    '<div class="notice-edit-btns">' +
+      editBtn +
+      '<button class="list-edit-btn del"  onclick="deleteNotice(\'' + esc(n.id) + '\')">削除</button>' +
+    '</div>';
+  return el;
+}
+
 function renderNotices(){
   const display = document.getElementById('noticeDisplay');
+  const autoDisplay = document.getElementById('autoNoticeDisplay');
+  const autoLabel = document.getElementById('autoNoticeLabel');
   display.innerHTML = '';
-  if(!NOTICES_DATA.length){
+  autoDisplay.innerHTML = '';
+
+  const manual = NOTICES_DATA.filter(function(n){ return n.source !== 'auto'; });
+  const auto   = NOTICES_DATA.filter(function(n){ return n.source === 'auto'; });
+
+  if(!manual.length){
     display.innerHTML = '<div class="notice-empty">お知らせはありません</div>';
-    return;
+  }else{
+    manual.forEach(function(n){ display.appendChild(buildNoticeEl(n, false)); });
   }
-  NOTICES_DATA.forEach(function(n){
-    const colorMap = { default:'var(--text-main)', red:'#c0392b', blue:'#185FA5', green:'#1D9E75', amber:'#EF9F27' };
-    const sizeMap  = { xs:'11px', sm:'12px', md:'13px', lg:'15px', xl:'18px' };
-    const color = colorMap[n.color] || colorMap.default;
-    const size  = sizeMap[n.size]   || sizeMap.md;
-    let textHtml = esc(n.text).replace(/\n/g, '<br>');
-    if(n.url){
-      textHtml = '<a href="' + esc(n.url) + '" target="_blank" style="color:inherit;text-decoration:underline;">' +
-        textHtml + ' <span style="font-size:.8em;">🔗</span></a>';
-    }
-    const el = document.createElement('div');
-    el.className = 'notice-item';
-    el.innerHTML =
-      '<div class="notice-content">' +
-        '<span class="notice-icon">' + esc(n.icon || '📌') + '</span>' +
-        '<div class="notice-text" style="color:' + color + ';font-size:' + size + ';">' + textHtml + '</div>' +
-      '</div>' +
-      '<div class="notice-edit-btns">' +
-        '<button class="list-edit-btn edit" onclick="openNoticeModal(\'' + esc(n.id) + '\')">編集</button>' +
-        '<button class="list-edit-btn del"  onclick="deleteNotice(\'' + esc(n.id) + '\')">削除</button>' +
-      '</div>';
-    display.appendChild(el);
-  });
+
+  if(auto.length){
+    autoLabel.style.display = 'flex';
+    auto.forEach(function(n){ autoDisplay.appendChild(buildNoticeEl(n, true)); });
+  }else{
+    autoLabel.style.display = 'none';
+  }
 }
 
 function openNoticeModal(id){

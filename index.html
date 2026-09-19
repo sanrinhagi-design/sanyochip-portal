@@ -1368,6 +1368,8 @@ function renderList(){
 
     const required  = (sys.access || '').split(',').map(function(a){return a.trim();}).filter(Boolean);
     const canAccess = isAdmin || required.length === 0 || required.some(function(r){ return myAccess.indexOf(r) !== -1; });
+    // アクセス権限のないシステムは、管理者以外には「権限なし」バッジ付きで見せず、非表示と同様に一覧から外す
+    if(!canAccess && !sys.coming && !isAdmin) return;
     const isLink    = canAccess && !sys.coming && sys.url && !isHidden;
 
     const el = document.createElement(isLink ? 'a' : 'div');
